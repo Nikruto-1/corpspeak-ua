@@ -1,0 +1,20 @@
+{
+  "name": "corpspeak",
+  "description": "Two joke skills that translate between blunt speech and corporate speak, in Russian and English, and decode corporate emails back into what was meant.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Roman Belov",
+    "url": "https://github.com/spyrae"
+  },
+  "homepage": "https://github.com/spyrae/corpspeak",
+  "license": "MIT",
+  "keywords": [
+    "corporate-speak",
+    "corporate-bullshit",
+    "translator",
+    "humor",
+    "email",
+    "russian",
+    "english"
+  ]
+}
