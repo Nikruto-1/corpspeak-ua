@@ -1,8 +1,10 @@
 # corpspeak
 
-Two joke skills that translate between blunt speech and corporate speak, in Russian and English, and decode corporate emails back into what was actually meant.
+Three joke skills that translate between blunt speech and corporate speak, in Ukrainian, Russian and English, and decode corporate emails back into what was actually meant.
 
-[Русская версия](README.ru.md)
+[Українська версія](README.uk.md) · [Русская версия](README.ru.md)
+
+Ukrainian support: see [corpspeak-uk](skills/corpspeak-uk/SKILL.md) for all four modes and three intensity levels.
 
 ## What it does
 
@@ -99,7 +101,7 @@ So there are two skills, not one skill with a language flag.
 | Lexicon | 40+ pairs grouped by affect, 20 standing euphemisms | 40+ pairs, 27 standing euphemisms |
 | Language-specific | англицизм substitution, verbal-noun bloat, «коллеги» cushions | bandwidth/scope/ownership register, passive-aggressive email idioms |
 
-Both skills are self-contained: the whole mechanism, the scale, all four modes, and a working lexicon live in `SKILL.md`. The `references/lexicon.md` next to each one is an extension, not a dependency.
+All three skills are self-contained: the whole mechanism, the scale, all four modes, and a working lexicon live in `SKILL.md`. The `references/lexicon.md` next to each one is an extension, not a dependency.
 
 ## Install
 
@@ -109,7 +111,7 @@ Both skills are self-contained: the whole mechanism, the scale, all four modes, 
 /plugin marketplace add spyrae/corpspeak
 ```
 
-Then install `corpspeak` from the marketplace. Both skills activate on their own when you ask to translate something to or from corporate.
+Then install `corpspeak` from the marketplace. All three skills activate on their own when you ask to translate something to or from corporate.
 
 **Manually, any agent that reads skills:**
 
@@ -118,7 +120,7 @@ git clone https://github.com/spyrae/corpspeak.git
 cp -r corpspeak/skills/* ~/.claude/skills/
 ```
 
-**Anywhere else:** the skills are plain Markdown prompts. Paste `skills/corpspeak-en/SKILL.md` (or the `-ru` one) into ChatGPT, Gemini, Cursor, or whatever you use, then send your text. Nothing in them is Claude-specific, and each file works alone.
+**Anywhere else:** the skills are plain Markdown prompts. Paste `skills/corpspeak-en/SKILL.md` (or the `-ru` or `-uk` one) into ChatGPT, Gemini, Cursor, or whatever you use, then send your text. Nothing in them is Claude-specific, and each file works alone.
 
 ## Boundaries
 

@@ -1,12 +1,12 @@
 {
   "name": "corpspeak",
-  "description": "Two joke skills that translate between blunt speech and corporate speak, in Russian and English, and decode corporate emails back into what was meant.",
+  "description": "Three joke skills that translate between blunt speech and corporate speak, in Ukrainian, Russian and English, and decode corporate emails.",
   "version": "1.0.0",
   "author": {
     "name": "Roman Belov",
     "url": "https://github.com/spyrae"
   },
-  "homepage": "https://github.com/spyrae/corpspeak",
+  "homepage": "https://github.com/Nikruto-1/corpspeak-ua",
   "license": "MIT",
   "keywords": [
     "corporate-speak",
@@ -15,6 +15,7 @@
     "humor",
     "email",
     "russian",
-    "english"
+    "english",
+    "ukrainian"
   ]
 }
