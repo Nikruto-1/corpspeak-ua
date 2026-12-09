@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 type Mode = 'forward' | 'reverse' | 'density' | 'batch';
 const modes: {id: Mode; label: string; description: string; example: string}[] = [
   {id:'forward',label:'Корпоративною',description:'Перетвори пряму думку на офісну мову.',example:'Ви взагалі читали те, що я написав?'},
@@ -18,7 +18,8 @@ export default function App() {
   const [copied,setCopied]=useState(false);
   const [access,setAccess]=useState('');
   const [needsAccess,setNeedsAccess]=useState(false);
-  const [dark,setDark]=useState(false);
+  const [dark,setDark]=useState(()=>{try{const saved=localStorage.getItem('nickolas-corpspeak-theme');return saved ? saved==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;}catch{return false;}});
+  useEffect(()=>{try{localStorage.setItem('nickolas-corpspeak-theme',dark?'dark':'light');}catch{} document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#151719':'#f6f7f9');},[dark]);
   const current=modes.find(m=>m.id===mode)!;
   function reset() { setResult(''); setError(''); setCopied(false); }
   async function translate() {
@@ -40,39 +41,46 @@ export default function App() {
     try {await navigator.clipboard.writeText(result);setCopied(true);} catch {setError('Не вдалося скопіювати. Виділіть текст вручну.');}
   }
   return <div className={'shell '+(dark?'dark':'')}>
-    <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-      <header className="flex items-center justify-between gap-4">
-        <a href="/" className="brand"><span className="mark">C.</span> CorpSpeak <span className="ua">UA</span></a>
-        <div className="flex items-center gap-3"><a className="minor hidden sm:inline" href="https://github.com/Nikruto-1/corpspeak-ua" target="_blank" rel="noreferrer">GitHub ↗</a><button type="button" className="small" onClick={()=>setDark(!dark)} aria-label={dark?'Світла тема':'Темна тема'}>{dark?'☀':'☾'}</button></div>
-      </header>
-      <section className="hero">
-        <span className="eyebrow">01 / КОРПОРАТИВНИЙ ПЕРЕКЛАДАЧ</span>
-        <h1>Скажи, що думаєш.<br/><em>Але корпоративно.</em></h1>
-        <p>Прямі думки, офісні евфемізми та приховані сенси. Українською.</p>
+    <header className="site-header">
+      <div className="header-inner">
+        <a href="/" className="brand" aria-label="Nickolas CorpSpeak UA — головна"><img className="mark" src="/favicon.svg" width="36" height="36" alt=""/><span className="brand-text"><strong>Nickolas</strong><span>CorpSpeak <span className="ua">UA</span></span></span></a>
+        <nav className="header-nav" aria-label="Посилання">
+          <a className="header-link games-nav" href="https://games.nickolasspace.com/" target="_blank" rel="noopener noreferrer">Nickolas Games <span aria-hidden="true">↗</span></a>
+          <a className="header-link github-nav" href="https://github.com/Nikruto-1/corpspeak-ua" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+          <button type="button" className="small" onClick={()=>setDark(!dark)} aria-label={dark?'Увімкнути світлу тему':'Увімкнути темну тему'} title={dark?'Світла тема':'Темна тема'}>{dark?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11Z"/></svg>}</button>
+        </nav>
+      </div>
+    </header>
+    <main className="workspace">
+      <section className="intro">
+        <div><h1>Корпоративний перекладач</h1><p>Перекладай прямі висловлювання офісною мовою — і навпаки.</p></div>
+        <span className="language"><span className="flag-uk" aria-hidden="true"></span> Українська</span>
       </section>
-      <nav className="modes grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Режим перекладу">
+      <section className="translator" aria-label="Перекладач">
+      <nav className="modes" aria-label="Режим перекладу">
         {modes.map(m=><button key={m.id} disabled={busy} type="button" aria-pressed={mode===m.id} className={mode===m.id?'active':''} onClick={()=>{setMode(m.id);reset();}}>{m.label}</button>)}
       </nav>
       <p className="description">{current.description}</p>
       {mode==='batch'&&<fieldset className="options"><legend>Напрям</legend>{(['forward','reverse'] as const).map(d=><label key={d}><input disabled={busy} type="radio" name="direction" checked={direction===d} onChange={()=>{setDirection(d);reset();}}/>{d==='forward'?'У корпоративну':'З корпоративної'}</label>)}</fieldset>}
       {(mode==='forward'||(mode==='batch'&&direction==='forward'))&&<fieldset className="options"><legend>Рівень корпоративності</legend>{levels.map((l,i)=><label key={l}><input disabled={busy} type="radio" name="level" checked={level===i+1} onChange={()=>{setLevel(i+1);reset();}}/>{i+1} · {l}</label>)}</fieldset>}
       <form onSubmit={e=>{e.preventDefault();void translate();}}>
-        <div className="grid md:grid-cols-2 gap-3">
+        <div className="editors">
           <section className="panel">
             <div className="panelhead"><label htmlFor="source">Вхідний текст</label><button className="minor" type="button" disabled={busy} onClick={()=>{setText(current.example);reset();}}>Приклад ↗</button></div>
             <textarea id="source" placeholder="Напиши те, що хочеш сказати…" maxLength={1500} disabled={busy} value={text} onChange={e=>{setText(e.target.value);reset();}}/>
             <div className="panelhead bottom"><span>{text.length} / 1500</span><button className="minor" type="button" disabled={busy||!text} onClick={()=>{setText('');reset();}}>Очистити</button></div>
           </section>
           <section className="panel output" aria-busy={busy}>
-            <div className="panelhead"><span>Результат</span><button className="minor" type="button" onClick={()=>void copy()} disabled={!result||busy}>{copied?'Скопійовано ✓':'Копіювати'}</button></div>
+            <div className="panelhead"><span>{mode==='density'?'Аналіз тексту':mode==='reverse'||(mode==='batch'&&direction==='reverse')?'Пряма мова':'Корпоративна мова'}</span><button className="minor" type="button" onClick={()=>void copy()} disabled={!result||busy}>{copied?'Скопійовано ✓':'Копіювати'}</button></div>
             <div className={'result '+(!result?'empty':'')} aria-live="polite">{busy?'Підбираємо корпоративні формулювання…':result||'Тут з’явиться переклад.'}</div>
-            <div className="panelhead bottom"><span>Українська · Groq AI</span></div>
+            <div className="panelhead bottom"><span>{result?result.length+' символів':'Українська'}</span></div>
           </section>
         </div>
         {needsAccess&&<label className="access">Код доступу до тестової версії<input type="password" autoComplete="off" value={access} onChange={e=>setAccess(e.target.value)} disabled={busy}/></label>}
         {error&&<p role="alert" className="error">{error}</p>}
-        <div className="actions"><p>Текст передається до Groq. Не вводьте конфіденційні дані.</p><button className="primary" type="submit" disabled={busy||!text.trim()}>{busy?'Перекладаємо…':'Трансформувати →'}</button></div>
+        <div className="actions"><p>Текст передається до Groq. Не вводьте конфіденційні дані.</p><button className="primary" type="submit" disabled={busy||!text.trim()}>{busy?'Опрацьовуємо…':mode==='density'?'Проаналізувати':mode==='reverse'?'Розшифрувати':'Перекласти'} <span aria-hidden="true">→</span></button></div>
       </form>
+      </section>
       <aside className="games-promo" aria-labelledby="games-title">
         <div className="games-promo-icon" aria-hidden="true">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6.5 7h11a4 4 0 0 1 3.9 3.2l1 5a2.5 2.5 0 0 1-4.2 2.3L15.5 15h-7l-2.7 2.5a2.5 2.5 0 0 1-4.2-2.3l1-5A4 4 0 0 1 6.5 7Z"/><path d="M7.5 10v4m-2-2h4"/><circle cx="16" cy="11" r=".7"/><circle cx="18" cy="13" r=".7"/></svg>
@@ -84,7 +92,7 @@ export default function App() {
         </div>
         <a className="games-promo-link" href="https://games.nickolasspace.com/" target="_blank" rel="noopener noreferrer">Пограти <span aria-hidden="true">↗</span></a>
       </aside>
-      <footer><span>CorpSpeak UA / 0.1 · Сатиричний інструмент, не порада HR.</span><a className="minor" href="https://github.com/spyrae/corpspeak" target="_blank" rel="noreferrer">Оригінальний Corpspeak ↗</a></footer>
+      <footer><span>Nickolas CorpSpeak UA · Сатиричний інструмент, не порада HR.</span><a className="minor" href="https://github.com/spyrae/corpspeak" target="_blank" rel="noreferrer">Оригінальний Corpspeak ↗</a></footer>
     </main>
   </div>;
 }
