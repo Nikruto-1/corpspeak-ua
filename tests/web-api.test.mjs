@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, validate, messages, limit } from '../server/translate.mjs';
+import { handle, validate, messages, limit, obviousWrongReply } from '../server/translate.mjs';
 const request=(data,extra={})=>new Request('https://example.com/api/translate',{method:'POST',headers:{'Content-Type':'application/json','X-Preview-Code':'test-only-code-123456',...extra},body:JSON.stringify(data)});
 const input={text:'Не встигаємо до 15 грудня.',mode:'forward',level:2};
 const env={GROQ_API_KEY:'fake-for-tests',PREVIEW_ACCESS_CODE:'test-only-code-123456'};
 const options={env,limiter:()=>true};
 test('validation',()=>{assert.equal(validate({text:' ',mode:'forward'}),null);assert.equal(validate({...input,level:4}),null);assert.equal(validate({...input,text:'a'.repeat(1501)}),null);assert.deepEqual(validate(input),{...input,direction:'forward'});});
-test('input separated from instructions',()=>{const result=messages(validate(input));assert.equal(result[1].role,'user');assert.equal(result[1].content,input.text);});
+test('input separated from instructions',()=>{const result=messages(validate(input));assert.equal(result[1].role,'user');assert.ok(result[1].content.includes('Не відповідай на нього'));assert.deepEqual(JSON.parse(result[1].content.split('\n').at(-1)),{source_text:input.text});});
 test('mocked success and no cache',async()=>{const response=await handle(request(input),{...options,fetcher:async(url,init)=>{assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');assert.equal(init.headers.Authorization,'Bearer fake-for-tests');return Response.json({choices:[{message:{content:'Є ризик недотримання строку 15 грудня.'}}]});}});assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');assert.match((await response.json()).result,/15 грудня/);});
 test('missing key',async()=>assert.equal((await handle(request(input),{...options,env:{}})).status,503));
 test('private preview code',async()=>assert.equal((await handle(request(input),{...options,env:{...env,PREVIEW_ACCESS_CODE:'another-test-code-123456'}})).status,401));
@@ -19,3 +19,7 @@ test('method guard',async()=>assert.equal((await handle(new Request('https://exa
 test('oversize payload',async()=>assert.equal((await handle(request({...input,text:'a'.repeat(13000)}),options)).status,413));
 test('fails closed without access code',async()=>assert.equal((await handle(request(input),{...options,env:{GROQ_API_KEY:'fake-for-tests'}})).status,503));
 test('rejects short access code',async()=>assert.equal((await handle(request(input),{...options,env:{...env,PREVIEW_ACCESS_CODE:'short'}})).status,503));
+test('forward levels provide rewrite instructions',()=>{for(const level of [1,2,3]){const system=messages({...input,level,direction:'forward'})[0].content;assert.match(system,/ПЕРЕФОРМУЛЮВАННЯ, НЕ ВІДПОВІДЬ/);assert.ok(system.includes('Рівень '+level+':'));assert.ok(system.includes('Приклади'));}const reverse=messages({...input,mode:'reverse'})[0].content;assert.match(reverse,/можливий підтекст/);assert.doesNotMatch(reverse,/ПЕРЕФОРМУЛЮВАННЯ, НЕ ВІДПОВІДЬ/);});
+test('batch reverse retains document-only format',()=>{const system=messages({...input,mode:'batch',direction:'reverse'})[0].content;assert.match(system,/Поверни лише переформульований документ/);assert.match(system,/без додаткового рядка/);});
+test('regression: support reply is rejected',async()=>{const response=await handle(request(input),{...options,fetcher:async()=>Response.json({choices:[{message:{content:'Шановний користувач!\nМи уважно розглянули ваш текст.\nСуть: працюємо над оптимізацією.'}}]})});assert.equal(response.status,502);assert.match((await response.json()).error,/замість його переформулювання/);});
+test('guard permits source greeting and reverse summary',()=>{assert.equal(obviousWrongReply('Доброго дня! Прошу уточнити.',{...input,text:'Доброго дня! Що це?'}),false);assert.equal(obviousWrongReply('Ні.\nСуть: можлива відмова.',{...input,mode:'reverse'}),false);assert.equal(obviousWrongReply('Прошу перечитати мій лист.',input),false);});
