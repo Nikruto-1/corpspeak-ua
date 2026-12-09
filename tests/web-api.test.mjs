@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, validate, messages, limit, obviousWrongReply } from '../server/translate.mjs';
+import { handle, validate, messages, limit, obviousWrongReply, changedQuantities } from '../server/translate.mjs';
 const request=(data,extra={})=>new Request('https://example.com/api/translate',{method:'POST',headers:{'Content-Type':'application/json','X-Preview-Code':'test-only-code-123456',...extra},body:JSON.stringify(data)});
 const input={text:'Не встигаємо до 15 грудня.',mode:'forward',level:2};
 const env={GROQ_API_KEY:'fake-for-tests',PREVIEW_ACCESS_CODE:'test-only-code-123456'};
@@ -23,3 +23,14 @@ test('forward levels provide rewrite instructions',()=>{for(const level of [1,2,
 test('batch reverse retains document-only format',()=>{const system=messages({...input,mode:'batch',direction:'reverse'})[0].content;assert.match(system,/Поверни лише переформульований документ/);assert.match(system,/без додаткового рядка/);});
 test('regression: support reply is rejected',async()=>{const response=await handle(request(input),{...options,fetcher:async()=>Response.json({choices:[{message:{content:'Шановний користувач!\nМи уважно розглянули ваш текст.\nСуть: працюємо над оптимізацією.'}}]})});assert.equal(response.status,502);assert.match((await response.json()).error,/замість його переформулювання/);});
 test('guard permits source greeting and reverse summary',()=>{assert.equal(obviousWrongReply('Доброго дня! Прошу уточнити.',{...input,text:'Доброго дня! Що це?'}),false);assert.equal(obviousWrongReply('Ні.\nСуть: можлива відмова.',{...input,mode:'reverse'}),false);assert.equal(obviousWrongReply('Прошу перечитати мій лист.',input),false);});
+
+test('numeric regression 1',()=>assert.equal(changedQuantities("Ціна зросла втричі.",{mode:'forward',text:"ціна злетіла в 3-х"}),false));
+test('numeric regression 2',()=>assert.equal(changedQuantities("Ціна зросла до трьох разів.",{mode:'forward',text:"ціна злетіла в 3-х"}),false));
+test('numeric regression 3',()=>assert.equal(changedQuantities("Ціна зросла на 3%.",{mode:'forward',text:"ціна злетіла в 3-х"}),true));
+test('numeric regression 4',()=>assert.equal(changedQuantities("Ціна зросла.",{mode:'forward',text:"ціна злетіла в 3-х"}),true));
+test('numeric regression 5',()=>assert.equal(changedQuantities("Ціна зросла на 3 відсотки.",{mode:'forward',text:"ціна зросла на 3%"}),false));
+test('numeric regression 6',()=>assert.equal(changedQuantities("Ціна зросла на 30%.",{mode:'forward',text:"ціна зросла на 3%"}),true));
+test('numeric regression 7',()=>assert.equal(changedQuantities("Балки у трьох кімнатах.",{mode:'forward',text:"балки в 3-х кімнатах"}),false));
+test('numeric regression 8',()=>assert.equal(changedQuantities("Ціна зросла у чотири рази.",{mode:'forward',text:"ціна збільшилась у 4 рази"}),false));
+test('rejects added colleague greeting',()=>assert.equal(obviousWrongReply('Шановний колега,\nПрошу переглянути креслення.',{...input,text:'Переглянь креслення.'}),true));
+test('wrong numeric result blocked at API',async()=>{const response=await handle(request({...input,text:'Ціна злетіла в 3-х'}),{...options,fetcher:async()=>Response.json({choices:[{message:{content:'Ціна зросла на 3%.'}}]})});assert.equal(response.status,502);assert.match((await response.json()).error,/числові дані/);});
