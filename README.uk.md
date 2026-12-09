@@ -50,3 +50,7 @@ cp -r corpspeak-ua/skills/corpspeak-uk ~/.claude/skills/
 ## Ліцензія
 
 MIT. Оригінальне авторство та ліцензія збережені: [LICENSE](LICENSE).
+
+## Вебверсія
+
+Перша версія текстового перекладача: [інструкції запуску та Vercel](WEB.md).
