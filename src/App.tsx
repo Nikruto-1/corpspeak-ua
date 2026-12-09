@@ -73,6 +73,17 @@ export default function App() {
         {error&&<p role="alert" className="error">{error}</p>}
         <div className="actions"><p>Текст передається до Groq. Не вводьте конфіденційні дані.</p><button className="primary" type="submit" disabled={busy||!text.trim()}>{busy?'Перекладаємо…':'Трансформувати →'}</button></div>
       </form>
+      <aside className="games-promo" aria-labelledby="games-title">
+        <div className="games-promo-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6.5 7h11a4 4 0 0 1 3.9 3.2l1 5a2.5 2.5 0 0 1-4.2 2.3L15.5 15h-7l-2.7 2.5a2.5 2.5 0 0 1-4.2-2.3l1-5A4 4 0 0 1 6.5 7Z"/><path d="M7.5 10v4m-2-2h4"/><circle cx="16" cy="11" r=".7"/><circle cx="18" cy="13" r=".7"/></svg>
+        </div>
+        <div className="games-promo-copy">
+          <span className="games-promo-label">Nickolas Games · Перерва на гру</span>
+          <h2 id="games-title">Задовбалися на роботі?</h2>
+          <p>Дедлайни нікуди не втечуть. Зберіть друзів чи колег і зіграйте в «Крокодила», «Шпигуна», «Правду чи дію» та інші ігри для компанії.</p>
+        </div>
+        <a className="games-promo-link" href="https://games.nickolasspace.com/" target="_blank" rel="noopener noreferrer">Пограти <span aria-hidden="true">↗</span></a>
+      </aside>
       <footer><span>CorpSpeak UA / 0.1 · Сатиричний інструмент, не порада HR.</span><a className="minor" href="https://github.com/spyrae/corpspeak" target="_blank" rel="noreferrer">Оригінальний Corpspeak ↗</a></footer>
     </main>
   </div>;
