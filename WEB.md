@@ -17,10 +17,10 @@ Vite dev запускає лише інтерфейс. Для роботи API �
 
 1. Створіть ключ на https://console.groq.com/keys.
 2. Імпортуйте цей GitHub-репозиторій у Vercel, Framework Vite, Root Directory — корінь репозиторію.
-3. У Settings → Environment Variables додайте GROQ_API_KEY як секрет для Preview. Не використовуйте VITE_ префікс.
+3. У Settings → Environment Variables додайте GROQ_API_KEY як секрет для середовища тестового деплою (Preview або Production під час першого імпорту). Не використовуйте VITE_ префікс.
 4. За потреби змініть GROQ_MODEL (типово openai/gpt-oss-20b).
-5. Для приватного тесту увімкніть Vercel Deployment Protection, якщо доступно, та задайте PREVIEW_ACCESS_CODE у Preview. Код вводиться у формі після відповіді 401. Не публікуйте його.
-6. Розгорніть гілку feat/web-translator як Preview. Не просувайте в production до перевірки.
+5. Для приватного тесту увімкніть Vercel Deployment Protection, якщо доступно, та обов’язково задайте PREVIEW_ACCESS_CODE (випадковий пароль щонайменше 16 символів) у тому самому середовищі. Без цього API не виконує переклади. Код вводиться у формі після відповіді 401. Не публікуйте його.
+6. Перший імпорт main може створити Production deployment; переклад залишається закритим кодом доступу. Не поширюйте код і не відкривайте публічний доступ до завершення тестування.
 
 ## Безпека та обмеження
 

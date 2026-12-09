@@ -44,8 +44,9 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
   if(request.headers.get('sec-fetch-site')==='cross-site') return json({error:'Запит з іншого сайту заборонено.'},403);
   const origin=request.headers.get('origin');
   if(origin&&origin!==new URL(request.url).origin) return json({error:'Запит з іншого сайту заборонено.'},403);
-  if(env.PREVIEW_ACCESS_CODE&&!equal(request.headers.get('x-preview-code')||'',env.PREVIEW_ACCESS_CODE)) return json({error:'Введіть код доступу до тестової версії.'},401);
   if(!env.GROQ_API_KEY) return json({error:'API ще не налаштовано. Зверніться до адміністратора.'},503);
+  if(!env.PREVIEW_ACCESS_CODE || env.PREVIEW_ACCESS_CODE.length<16) return json({error:'Тестовий доступ ще не налаштовано. Зверніться до адміністратора.'},503);
+  if(!equal(request.headers.get('x-preview-code')||'',env.PREVIEW_ACCESS_CODE)) return json({error:'Введіть код доступу до тестової версії.'},401);
   // Best-effort per-instance limits, NOT a distributed quota. Use a protected preview until a durable limiter is added.
   const ip=(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim();
   if(!limiter('ip:'+ip)||!limiter('global',Date.now(),12))return json({error:'Забагато запитів. Спробуйте через хвилину.'},429,{'Retry-After':'60'});
@@ -54,7 +55,7 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
   const input=validate(data);
   if(!input)return json({error:'Введіть від 1 до 1500 символів і виберіть коректний режим.'},400);
   try{
-    const upstream=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:env.GROQ_MODEL||'openai/gpt-oss-20b',messages:messages(input),max_completion_tokens:1200}),signal:AbortSignal.timeout(22000)});
+    const upstream=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:env.GROQ_MODEL||'openai/gpt-oss-20b',messages:messages(input),max_completion_tokens:1200,...((env.GROQ_MODEL||'openai/gpt-oss-20b').startsWith('openai/gpt-oss-')?{reasoning_effort:'low'}:{})}),signal:AbortSignal.timeout(22000)});
     if(upstream.status===429)return json({error:'Ліміт Groq вичерпано. Спробуйте пізніше.'},429,{'Retry-After':'60'});
     if(!upstream.ok)return json({error:'Сервіс перекладу тимчасово недоступний.'},502);
     const payload=await upstream.json();
