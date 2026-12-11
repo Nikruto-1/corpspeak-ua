@@ -87,6 +87,19 @@ const english: Record<string,string> = {
   "Модель змінила або пропустила числові дані. Спробуйте перекласти ще раз.": "The model changed or omitted numerical details. Please try again.",
   "Не вдалося перевірити точність перекладу. Спробуйте пізніше.": "Could not verify the rewrite. Please try again later.",
   "Перевірка виявила можливу зміну сенсу. Спробуйте перекласти ще раз.": "The review detected a possible change in meaning. Please try again.",
-  "Сервіс перекладу або сховище квоти не відповіли. Спробуйте пізніше.": "The rewrite service or quota storage did not respond. Please try again later."
+  "Сервіс перекладу або сховище квоти не відповіли. Спробуйте пізніше.": "The rewrite service or quota storage did not respond. Please try again later.",
+  "Історія перекладів": "Translation history",
+  "Очистити історію": "Clear history",
+  "Видалити всю історію?": "Delete all history?",
+  "Вимкнути історію та видалити записи?": "Disable history and delete saved entries?",
+  "Зберігати переклади на цьому пристрої": "Save rewrites on this device",
+  "До 30 успішних перекладів у цьому браузері. Історія не надсилається на сервер, не шифрується. Не зберігайте конфіденційні повідомлення на спільних пристроях.": "Up to 30 successful rewrites in this browser. History is not sent to the server or encrypted. Do not save confidential messages on shared devices.",
+  "Не вдалося зберегти зміни історії. Перевірте налаштування браузера.": "Could not save history changes. Check your browser settings.",
+  "Збережених перекладів поки немає.": "No saved rewrites yet.",
+  "Відкрити": "Open",
+  "Видалити": "Delete",
+  "Про корпоративний перекладач": "About the corporate translator",
+  "Перефразовуйте різкі повідомлення професійною мовою, обирайте один із трьох рівнів корпоративності, розшифровуйте офісний жаргон та аналізуйте листи. Без реєстрації, у межах доступної квоти.": "Rewrite blunt messages professionally, choose from three corporate tones, decode office jargon and analyze email fluff. No registration required, subject to available quota.",
+  "Можливий підтекст — припущення, а не підтвердження намірів автора. Перевіряйте результат перед надсиланням.": "Possible subtext is speculation, not proof of the author's intentions. Check the result before sending it."
 };
 export function tr(language:Language,text:string):string {return language==='en'?(english[text]??text):text;}

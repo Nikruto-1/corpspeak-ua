@@ -1,5 +1,7 @@
 # corpspeak
 
+**Web app: [Nickolas CorpSpeak](https://corpspeak-ua.vercel.app/en/)** — English and Ukrainian, three corporate tones, decoder, fluff analysis and optional local history. [Web setup](WEB.md) · [Release checklist](RELEASE.md).
+
 Three joke skills that translate between blunt speech and corporate speak, in Ukrainian, Russian and English, and decode corporate emails back into what was actually meant.
 
 [Українська версія](README.uk.md) · [Русская версия](README.ru.md)

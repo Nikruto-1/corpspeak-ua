@@ -55,3 +55,7 @@ Vite dev запускає лише інтерфейс. Для роботи API �
 ## English localization
 
 UA/EN in the header selects both interface and rewrite language. Ukrainian remains the default; preference is stored in localStorage. Switching keeps source text, clears previous results and does not change model, quota or reserve rules. English has dedicated prompts, reviewer instructions, greeting and numeric checks. All four modes are supported. This is English-to-English or Ukrainian-to-Ukrainian rewriting, not a bilingual translation service. Existing API clients may omit language (defaults to uk). Browser and live Groq testing are still required.
+
+## History and SEO
+
+History is off by default. Users may save up to 30 successful rewrites locally in their browser. This includes source and result, language and mode, but no access code. Disable history to remove stored entries. History is not encrypted. The canonical Ukrainian page is / and English is /en/ (URL controls language); changing language keeps the current source, and history can restore both languages. Build produces both HTML files. Sitemap and robots.txt use the GitHub repository homepage. Search Console submission and production checks remain manual. See RELEASE.md for the v1.0.0 launch checklist.
