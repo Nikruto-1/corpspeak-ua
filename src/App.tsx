@@ -19,17 +19,16 @@ export default function App() {
   const [busy,setBusy]=useState(false);
   const [copied,setCopied]=useState(false);
   const [access,setAccess]=useState('');
-  const [needsAccess,setNeedsAccess]=useState(false);
   const [quota,setQuota]=useState<Quota|null>(null);
   const [now,setNow]=useState(Date.now);
   const [retryAt,setRetryAt]=useState<number|null>(null);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
-  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/translate',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(r.ok){const d=await r.json();if(!stopped&&d.quota)setQuota(old=>old?.observedAt&&d.quota.observedAt&&old.observedAt>d.quota.observedAt?old:d.quota);}}catch{}};void refresh();const timer=window.setInterval(refresh,60000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
+  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/translate',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(r.ok){const d=await r.json();if(!stopped&&d.quota)setQuota(old=>old?.observedAt&&(!old.resetAt||old.resetAt>Date.now())&&(!d.quota.observedAt||old.observedAt>d.quota.observedAt)?old:d.quota);}}catch{}};void refresh();const timer=window.setInterval(refresh,60000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
   const known=quota?.remaining!==null&&quota?.remaining!==undefined&&(!quota.resetAt||quota.resetAt>now);
   const cost=mode==='density'?1:2;
   const reserveRequired=Boolean(known&&quota&&quota.remaining!==null&&quota.remaining>=cost&&quota.remaining-cost<quota.reserve);
   const exhausted=Boolean(known&&quota&&quota.remaining!==null&&quota.remaining<cost);
-  const showAccess=!exhausted&&(reserveRequired||needsAccess)&&!(quota?.resetAt&&quota.resetAt<=now);
+  const showAccess=!exhausted&&reserveRequired;
   const cooling=retryAt!==null&&retryAt>now;
   const [dark,setDark]=useState(()=>{try{const saved=localStorage.getItem('nickolas-corpspeak-theme');return saved ? saved==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;}catch{return false;}});
   useEffect(()=>{try{localStorage.setItem('nickolas-corpspeak-theme',dark?'dark':'light');}catch{} document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#151719':'#f6f7f9');},[dark]);
@@ -44,7 +43,6 @@ export default function App() {
       if(data.quota)setQuota(data.quota);
       setNow(Date.now());
       setRetryAt(typeof data.retryAt==='number'?data.retryAt:null);
-      setNeedsAccess(response.status===401&&data.accessRequired===true);
       if (!response.ok) {
         throw new Error(typeof data.error==='string'?data.error:'Не вдалося виконати запит. Спробуйте пізніше.');
       }
