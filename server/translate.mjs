@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { createQuotaStore, currentQuota, publicQuota, quotaDecision, readQuota, durationMs } from './quota.mjs';
 const MODES = new Set(['forward','reverse','density','batch']);
 const DIRECTIONS = new Set(['forward','reverse']);
 const MAX_TEXT = 1500;
@@ -97,41 +98,72 @@ async function readBody(req) {
     return JSON.parse(str+decoder.decode());
   }finally{reader.releaseLock();}
 }
-export async function handle(request,{env=process.env,fetcher=fetch,limiter=limit}={}) {
-  if(request.method!=='POST') return json({error:'Дозволено лише POST.'},405,{Allow:'POST'});
-  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return json({error:'Потрібен JSON.'},415);
-  if(request.headers.get('sec-fetch-site')==='cross-site') return json({error:'Запит з іншого сайту заборонено.'},403);
+export async function handle(request,{env=process.env,fetcher=fetch,limiter=limit,quotaStore}={}) {
+  const model=env.GROQ_MODEL||DEFAULT_MODEL;
+  let store;
+  try {store=quotaStore??createQuotaStore(env);}catch{return json({error:'Сховище квоти не налаштовано.'},503);}
+  if(request.method==='GET'){
+    try{return json({quota:publicQuota(await store.get(model),store.shared)});}
+    catch{return json({error:'Не вдалося отримати стан квоти.'},503);}
+  }
+  if(request.method!=='POST')return json({error:'Дозволено GET або POST.'},405,{Allow:'GET, POST'});
+  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return json({error:'Потрібен JSON.'},415);
+  if(request.headers.get('sec-fetch-site')==='cross-site')return json({error:'Запит з іншого сайту заборонено.'},403);
   const origin=request.headers.get('origin');
-  if(origin&&origin!==new URL(request.url).origin) return json({error:'Запит з іншого сайту заборонено.'},403);
-  if(!env.GROQ_API_KEY) return json({error:'API ще не налаштовано. Зверніться до адміністратора.'},503);
-  if(!env.PREVIEW_ACCESS_CODE || env.PREVIEW_ACCESS_CODE.length<16) return json({error:'Тестовий доступ ще не налаштовано. Зверніться до адміністратора.'},503);
-  if(!equal(request.headers.get('x-preview-code')||'',env.PREVIEW_ACCESS_CODE)) return json({error:'Введіть код доступу до тестової версії.'},401);
-  // Best-effort per-instance limits, NOT a distributed quota. Use a protected preview until a durable limiter is added.
+  if(origin&&origin!==new URL(request.url).origin)return json({error:'Запит з іншого сайту заборонено.'},403);
+  if(!env.GROQ_API_KEY)return json({error:'API ще не налаштовано. Зверніться до адміністратора.'},503);
+  const code=request.headers.get('x-preview-code')||'';
+  const authorized=Boolean(env.PREVIEW_ACCESS_CODE?.length>=16&&equal(code,env.PREVIEW_ACCESS_CODE));
   const ip=(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim();
-  if(!limiter('ip:'+ip)||!limiter('global',Date.now(),12))return json({error:'Забагато запитів. Спробуйте через хвилину.'},429,{'Retry-After':'60'});
+  if(!limiter('ip:'+ip)||!limiter('global',Date.now(),12))return json({error:'Забагато запитів. Спробуйте через хвилину.',retryAt:Date.now()+60000},429,{'Retry-After':'60'});
   let data;
   try {data=await readBody(request);}catch(e){return json({error:'Некоректний або надто великий запит.'},e?.message==='large'?413:400);}
   const input=validate(data);
   if(!input)return json({error:'Введіть від 1 до 1500 символів і виберіть коректний режим.'},400);
-  try{
-    const model=env.GROQ_MODEL||DEFAULT_MODEL;
+  const cost=input.mode==='density'?1:2;
+  let release,state;
+  const answer=(body,status=200,extra={})=>json({...body,quota:publicQuota(state,store.shared)},status,extra);
+  const blocked=(decision)=>decision==='reserve'
+    ?answer({error:'Публічна квота майже вичерпана. Решта запитів зарезервована для тестування.',accessRequired:true},401)
+    :answer({error:'Денна квота Groq вичерпана або її не вистачає для цього перекладу.'},429);
+  try {
+    release=await store.lock(model);
+    if(!release)return json({error:'Інший переклад ще виконується. Спробуйте ще раз за кілька секунд.'},503,{'Retry-After':'3'});
+    state=currentQuota(await store.get(model));
+    const decision=quotaDecision(state,cost,authorized);
+    if(decision!=='allow')return blocked(decision);
     const signal=AbortSignal.timeout(22000);
-    const complete=(chat,maxTokens)=>fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(completionBody(model,chat,maxTokens)),signal});
+    async function complete(chat,maxTokens) {
+      // Account for an attempted request even if the network response is lost.
+      if(state){state={...state,remaining:Math.max(0,state.remaining-1)};await store.set(model,state);}
+      const response=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(completionBody(model,chat,maxTokens)),signal});
+      const observed=readQuota(response.headers);
+      if(observed){state=observed;await store.set(model,state);}
+      return response;
+    }
+    function upstreamLimit(response) {
+      const ms=durationMs(response.headers.get('retry-after'));
+      const retryAt=ms===null?null:Date.now()+ms;
+      return answer({error:'Ліміт Groq вичерпано. Спробуйте після відновлення.',retryAt},429,ms===null?{}:{'Retry-After':String(Math.ceil(ms/1000))});
+    }
     const upstream=await complete(messages(input),2200);
-    if(upstream.status===429)return json({error:'Ліміт Groq вичерпано. Спробуйте пізніше.'},429,{'Retry-After':'60'});
-    if(!upstream.ok)return json({error:'Сервіс перекладу тимчасово недоступний.'},502);
+    if(upstream.status===429)return upstreamLimit(upstream);
+    if(!upstream.ok)return answer({error:'Сервіс перекладу тимчасово недоступний.'},502);
     const payload=await upstream.json();
     const result=payload.choices?.[0]?.message?.content;
-    if(typeof result!=='string'||!result.trim())return json({error:'Модель не повернула текст. Спробуйте коротший запит.'},502);
-    if(obviousWrongReply(result,input))return json({error:'Модель відповіла на текст замість його переформулювання. Спробуйте перекласти ще раз.'},502);
-    if(changedQuantities(result,input))return json({error:'Модель змінила або пропустила числові дані. Спробуйте перекласти ще раз.'},502);
+    if(typeof result!=='string'||!result.trim())return answer({error:'Модель не повернула текст. Спробуйте коротший запит.'},502);
+    if(obviousWrongReply(result,input))return answer({error:'Модель відповіла на текст замість його переформулювання. Спробуйте перекласти ще раз.'},502);
+    if(changedQuantities(result,input))return answer({error:'Модель змінила або пропустила числові дані. Спробуйте перекласти ще раз.'},502);
     if(input.mode!=='density'){
+      const second=quotaDecision(state,1,authorized);
+      if(second!=='allow')return blocked(second);
       const review=await complete(reviewMessages(input,result),1200);
-      if(review.status===429)return json({error:'Ліміт Groq вичерпано під час перевірки перекладу. Спробуйте пізніше.'},429,{'Retry-After':'60'});
-      if(!review.ok)return json({error:'Не вдалося перевірити точність перекладу. Спробуйте пізніше.'},502);
+      if(review.status===429)return upstreamLimit(review);
+      if(!review.ok)return answer({error:'Не вдалося перевірити точність перекладу. Спробуйте пізніше.'},502);
       const reviewPayload=await review.json();
-      if(!reviewAccepted(reviewPayload.choices?.[0]?.message?.content))return json({error:'Перевірка виявила можливу зміну сенсу. Спробуйте перекласти ще раз.'},502);
+      if(!reviewAccepted(reviewPayload.choices?.[0]?.message?.content))return answer({error:'Перевірка виявила можливу зміну сенсу. Спробуйте перекласти ще раз.'},502);
     }
-    return json({result:result.trim()});
-  }catch{return json({error:'Сервіс перекладу не відповів. Спробуйте пізніше.'},502);}
+    return answer({result:result.trim()});
+  }catch{return answer({error:'Сервіс перекладу або сховище квоти не відповіли. Спробуйте пізніше.'},502);}
+  finally{if(release)try{await release();}catch{}}
 }

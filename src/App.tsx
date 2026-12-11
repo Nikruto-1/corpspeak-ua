@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+type Quota = {remaining:number|null;limit:number|null;resetAt:number|null;observedAt:number|null;reserve:number;scope:'shared'|'instance'};
+function timeLeft(at:number,now:number) {const mins=Math.max(0,Math.ceil((at-now)/60000));return Math.floor(mins/1440)+' дн. '+Math.floor(mins%1440/60)+' год. '+mins%60+' хв.';}
 type Mode = 'forward' | 'reverse' | 'density' | 'batch';
 const modes: {id: Mode; label: string; description: string; example: string}[] = [
   {id:'forward',label:'Корпоративною',description:'Перетвори пряму думку на офісну мову.',example:'Ви взагалі читали те, що я написав?'},
@@ -18,18 +20,32 @@ export default function App() {
   const [copied,setCopied]=useState(false);
   const [access,setAccess]=useState('');
   const [needsAccess,setNeedsAccess]=useState(false);
+  const [quota,setQuota]=useState<Quota|null>(null);
+  const [now,setNow]=useState(Date.now);
+  const [retryAt,setRetryAt]=useState<number|null>(null);
+  useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/translate',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(r.ok){const d=await r.json();if(!stopped&&d.quota)setQuota(old=>old?.observedAt&&d.quota.observedAt&&old.observedAt>d.quota.observedAt?old:d.quota);}}catch{}};void refresh();const timer=window.setInterval(refresh,60000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
+  const known=quota?.remaining!==null&&quota?.remaining!==undefined&&(!quota.resetAt||quota.resetAt>now);
+  const cost=mode==='density'?1:2;
+  const reserveRequired=Boolean(known&&quota&&quota.remaining!==null&&quota.remaining>=cost&&quota.remaining-cost<quota.reserve);
+  const exhausted=Boolean(known&&quota&&quota.remaining!==null&&quota.remaining<cost);
+  const showAccess=!exhausted&&(reserveRequired||needsAccess)&&!(quota?.resetAt&&quota.resetAt<=now);
+  const cooling=retryAt!==null&&retryAt>now;
   const [dark,setDark]=useState(()=>{try{const saved=localStorage.getItem('nickolas-corpspeak-theme');return saved ? saved==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;}catch{return false;}});
   useEffect(()=>{try{localStorage.setItem('nickolas-corpspeak-theme',dark?'dark':'light');}catch{} document.documentElement.style.colorScheme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',dark?'#151719':'#f6f7f9');},[dark]);
   const current=modes.find(m=>m.id===mode)!;
   function reset() { setResult(''); setError(''); setCopied(false); }
   async function translate() {
-    if (busy || !text.trim()) return;
+    if (busy || !text.trim() || exhausted || cooling || (showAccess&&!access)) return;
     setBusy(true); reset();
     try {
       const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json',...(access?{'X-Preview-Code':access}:{})},body:JSON.stringify({text,mode,level,direction}),signal:AbortSignal.timeout(35000)});
       const data=await response.json().catch(()=>({}));
+      if(data.quota)setQuota(data.quota);
+      setNow(Date.now());
+      setRetryAt(typeof data.retryAt==='number'?data.retryAt:null);
+      setNeedsAccess(response.status===401&&data.accessRequired===true);
       if (!response.ok) {
-        if(response.status===401) setNeedsAccess(true);
         throw new Error(typeof data.error==='string'?data.error:'Не вдалося виконати запит. Спробуйте пізніше.');
       }
       if(typeof data.result!=='string') throw new Error('Сервер повернув некоректну відповідь.');
@@ -61,6 +77,14 @@ export default function App() {
         {modes.map(m=><button key={m.id} disabled={busy} type="button" aria-pressed={mode===m.id} className={mode===m.id?'active':''} onClick={()=>{setMode(m.id);reset();}}>{m.label}</button>)}
       </nav>
       <p className="description">{current.description}</p>
+      <div className="quota-strip">
+        <span><strong>Денна квота Groq:</strong> {known&&quota?quota.remaining+' / '+(quota.limit??'—')+' API-запитів': 'Залишок ще не отримано'}</span>
+        {known&&quota?.resetAt?<span>Відновлення: {timeLeft(quota.resetAt,now)}</span>:<span>Час відновлення: ще невідомий</span>}
+        {reserveRequired&&<span className="quota-reserve">Доступ до резерву — за кодом</span>}
+        {exhausted&&<span className="quota-reserve">Денна квота вичерпана</span>}
+        {cooling&&retryAt&&<span className="quota-reserve">Повтор через {timeLeft(retryAt,now)}</span>}
+        {quota?.scope==='instance'&&<span title="Стан отримано лише на цьому серверному інстансі">Останні відомі дані</span>}
+      </div>
       {mode==='batch'&&<fieldset className="options"><legend>Напрям</legend>{(['forward','reverse'] as const).map(d=><label key={d}><input disabled={busy} type="radio" name="direction" checked={direction===d} onChange={()=>{setDirection(d);reset();}}/>{d==='forward'?'У корпоративну':'З корпоративної'}</label>)}</fieldset>}
       {(mode==='forward'||(mode==='batch'&&direction==='forward'))&&<fieldset className="options"><legend>Рівень корпоративності</legend>{levels.map((l,i)=><label key={l}><input disabled={busy} type="radio" name="level" checked={level===i+1} onChange={()=>{setLevel(i+1);reset();}}/>{i+1} · {l}</label>)}</fieldset>}
       <form onSubmit={e=>{e.preventDefault();void translate();}}>
@@ -76,9 +100,9 @@ export default function App() {
             <div className="panelhead bottom"><span>{result?result.length+' символів':'Українська'}</span></div>
           </section>
         </div>
-        {needsAccess&&<label className="access">Код доступу до тестової версії<input type="password" autoComplete="off" value={access} onChange={e=>setAccess(e.target.value)} disabled={busy}/></label>}
+        {showAccess&&<label className="access">Код доступу до резервних запитів<input type="password" autoComplete="off" value={access} onChange={e=>setAccess(e.target.value)} disabled={busy}/></label>}
         {error&&<p role="alert" className="error">{error}</p>}
-        <div className="actions"><p>Текст передається до Groq. Не вводьте конфіденційні дані.</p><button className="primary" type="submit" disabled={busy||!text.trim()}>{busy?'Опрацьовуємо…':mode==='density'?'Проаналізувати':mode==='reverse'?'Розшифрувати':'Перекласти'} <span aria-hidden="true">→</span></button></div>
+        <div className="actions"><p>Текст передається до Groq. Не вводьте конфіденційні дані.</p><button className="primary" type="submit" disabled={busy||!text.trim()||exhausted||cooling||(showAccess&&!access)}>{busy?'Опрацьовуємо…':mode==='density'?'Проаналізувати':mode==='reverse'?'Розшифрувати':'Перекласти'} <span aria-hidden="true">→</span></button></div>
       </form>
       </section>
       <aside className="games-promo" aria-labelledby="games-title">
