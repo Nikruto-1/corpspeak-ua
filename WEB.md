@@ -79,3 +79,7 @@ UA/EN промпти й рев’юер розрізняють фразеоло�
 ### Контекстні підказки та повторне переформулювання
 
 Розпізнані поширені ідіоми додають конкретні контекстні підказки до першого промпта. Якщо кандидат залишає впізнану образну конструкцію або очевидне «сто років» у скарзі на затягування, другий API-виклик використовується для самостійного виправлення з оригіналу замість звичайного PASS/FAIL. Виправлений результат проходить локальні перевірки; окремого третього модельного рев’ю немає. Якщо виправлення не проходить, API повертає помилку. Квота залишається до двох викликів. Це вузька евристика, а не вичерпний словник і не гарантія семантичної точності. Потрібен живий тест.
+
+## Shared rate limiting
+
+With Redis configured, valid POST operations are additionally limited by an atomic Redis script to 4 per IP and 12 globally per 60-second fixed-duration window. This counts operations, not individual Groq calls. IP identifiers are hashed and counters expire after 60 seconds; hashing does not anonymize IP addresses. The existing per-instance limiter remains as an early filter. If shared rate limiting fails, no Groq request is made. GET quota requests are not covered by this global POST limiter. This limits abuse but cannot prevent determined users exhausting the public daily quota; use additional edge/bot protection if necessary. Preview and production sharing one database share the limits.

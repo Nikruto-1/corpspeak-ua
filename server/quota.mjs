@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 export const RESERVE = 100;
 const snapshots = new Map();
 const locks = new Map();
@@ -58,6 +58,13 @@ export function createQuotaStore(env,fetcher=fetch) {
   }
   return {
     shared,
+    async allowRequests(ip) {
+      if(!shared)return true;
+      const identity=createHash('sha256').update(ip).digest('hex');
+      // Atomic fixed-duration windows. Increment both only when both have capacity.
+      const script="local a=tonumber(redis.call('GET',KEYS[1]) or '0'); local b=tonumber(redis.call('GET',KEYS[2]) or '0'); if a>=4 or b>=12 then return 0 end; if redis.call('INCR',KEYS[1])==1 then redis.call('EXPIRE',KEYS[1],60) end; if redis.call('INCR',KEYS[2])==1 then redis.call('EXPIRE',KEYS[2],60) end; return 1";
+      return (await redis(['EVAL',script,2,prefix+'rate:ip:'+identity,prefix+'rate:global']))===1;
+    },
     async get(model) {
       if(!shared)return snapshots.get(model)??null;
       const raw=await redis(['GET',prefix+model]);

@@ -9,7 +9,9 @@
 - [ ] GitHub CI: tests and production build green.
 - [ ] Vercel production deployment Ready; check / and /en/ and both static SEO files.
 - [ ] Browser: history opt-in, refresh, open, copy, delete, clear, disable; UA/EN navigation, mobile and dark mode.
-- [ ] Verify quota and reserve behavior; quota storage remains per-instance unless Redis is configured. Add distributed quota and anti-abuse before broad promotion.
+- [x] Redis quota storage connected and cross-device quota display observed.
+- [x] Shared POST rate limiter implemented (4/IP and 12 globally per 60 seconds).
+- [ ] Verify shared rate limiter on production; test reserve boundaries and storage failure behavior. Consider edge bot protection before broad promotion.
 - [ ] Verify both URLs in Google Search Console and submit sitemap.xml; indexing is not guaranteed.
 - [ ] Publish v1.0.0 tag/release only after checks pass.
 

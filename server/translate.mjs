@@ -134,7 +134,8 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
   const code=request.headers.get('x-preview-code')||'';
   const authorized=Boolean(env.PREVIEW_ACCESS_CODE?.length>=16&&equal(code,env.PREVIEW_ACCESS_CODE));
   const ip=(request.headers.get('x-vercel-forwarded-for')||'unknown').split(',')[0].trim();
-  if(!limiter('ip:'+ip)||!limiter('global',Date.now(),12))return json({error:'Забагато запитів. Спробуйте через хвилину.',retryAt:Date.now()+60000},429,{'Retry-After':'60'});
+  const rateDenied=()=>json({error:'Забагато запитів. Спробуйте через хвилину.',retryAt:Date.now()+60000},429,{'Retry-After':'60'});
+  if(!limiter('ip:'+ip)||!limiter('global',Date.now(),12))return rateDenied();
   let data;
   try {data=await readBody(request);}catch(e){return json({error:'Некоректний або надто великий запит.'},e?.message==='large'?413:400);}
   const input=validate(data);
@@ -146,6 +147,10 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
     ?answer({error:'Публічна квота майже вичерпана. Решта запитів зарезервована для тестування.',accessRequired:true},401)
     :answer({error:'Денна квота Groq вичерпана або її не вистачає для цього перекладу.'},429);
   try {
+    if(store.shared){
+      if(typeof store.allowRequests!=='function')return json({error:'Сховище квоти не налаштовано.'},503);
+      if(!await store.allowRequests(ip))return rateDenied();
+    }
     release=await store.lock(model);
     if(!release)return json({error:'Інший переклад ще виконується. Спробуйте ще раз за кілька секунд.'},503,{'Retry-After':'3'});
     state=currentQuota(await store.get(model));
