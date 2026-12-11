@@ -11,10 +11,13 @@
 - [ ] Browser: history opt-in, refresh, open, copy, delete, clear, disable; UA/EN navigation, mobile and dark mode.
 - [x] Redis quota storage connected and cross-device quota display observed.
 - [x] Shared POST rate limiter implemented (4/IP and 12 globally per 60 seconds).
-- [ ] Verify shared rate limiter on production; test reserve boundaries and storage failure behavior. Consider edge bot protection before broad promotion.
+- [ ] Verify shared rate limiter on production; automated reserve and storage-failure tests pass. Consider edge bot protection before broad promotion.
 - [x] Google Search Console ownership verified; sitemap.txt submitted (user confirmation); Ukrainian live URL inspection accessible.
 - [ ] Request indexing of both URLs after Google submission quota resets; indexing is not guaranteed and not a release prerequisite.
-- [ ] Dependency audit and final production verification.
+- [x] Dependency audit: 0 known vulnerabilities in CI run 48762483550.
+- [x] Production security smoke: shared quota, no-store, cross-origin rejection, content type and method checks, input validation, security headers (run 48762483550).
+- [x] Dependency lockfile committed; CI now uses npm ci (final run pending).
+- [ ] Verify deployed version and shared limiter behavior on live traffic; no high-volume tests performed.
 - [x] Bilingual README and unreleased CHANGELOG prepared.
 - [ ] Publish v1.0.0 tag/release only after checks pass.
 

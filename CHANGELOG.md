@@ -26,4 +26,6 @@
 - 90/90 automated tests and production build passed at commit `778c135`.
 - Redis synchronization and basic browser functionality observed in user testing.
 - Search Console ownership and sitemap submission reported complete; indexing requests pending.
-- Dependency audit and final production smoke tests pending. No v1.0.0 release has been published yet.
+- CI run 48762483550: 90 tests, build, 0 known dependency vulnerabilities, production security smoke passed.
+- Added npm-generated lockfile and switched CI to npm ci; final pinned build pending.
+- Full browser smoke tests and live shared rate-limit verification remain pending. No v1.0.0 release has been published yet.
