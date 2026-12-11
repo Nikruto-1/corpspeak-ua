@@ -42,7 +42,11 @@ export function publicQuota(state,shared,now=Date.now()) {
   return {remaining:q?.remaining??null,limit:q?.limit??null,resetAt:q?.resetAt??null,observedAt:q?.observedAt??null,reserve:RESERVE,scope:shared?'shared':'instance'};
 }
 export function createQuotaStore(env,fetcher=fetch) {
-  const url=env.UPSTASH_REDIS_REST_URL,token=env.UPSTASH_REDIS_REST_TOKEN;
+  // Vercel Marketplace uses KV_REST_API_*; standalone Upstash uses UPSTASH_REDIS_REST_*.
+  // Never mix URL and token from different credential pairs.
+  const standalone=Boolean(env.UPSTASH_REDIS_REST_URL||env.UPSTASH_REDIS_REST_TOKEN);
+  const url=standalone?env.UPSTASH_REDIS_REST_URL:env.KV_REST_API_URL;
+  const token=standalone?env.UPSTASH_REDIS_REST_TOKEN:env.KV_REST_API_TOKEN;
   const shared=Boolean(url&&token);
   if(Boolean(url)!==Boolean(token))throw Error('Incomplete quota storage configuration');
   async function redis(command) {
