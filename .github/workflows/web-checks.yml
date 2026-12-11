@@ -20,3 +20,9 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+      - name: Export generated dependency lockfile
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const s=JSON.stringify(JSON.parse(fs.readFileSync("package-lock.json","utf8"))); for(let i=0;i<s.length;i+=1000) console.log("LOCK_CHUNK_"+String(i/1000).padStart(4,"0")+":"+s.slice(i,i+1000)); console.log("LOCK_LENGTH:"+s.length);'
+      - name: Production API security smoke
+        run: node scripts/security-smoke.mjs
