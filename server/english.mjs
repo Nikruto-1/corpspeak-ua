@@ -6,8 +6,8 @@ const LEVELS = {
 };
 const EXAMPLES = {
   1:'Input: Did you even fucking read my email? I am tired of repeating myself. Output: Please review my previous email carefully, as I have already explained this several times.',
-  2:'Input: This is not my damn job. Output: As this falls outside my area of responsibility, I would suggest directing the matter to the appropriate person.',
-  3:'Input: You picked the wrong beams and the price tripled. Output: The selection of incorrect beams has resulted in a threefold increase in cost; please note the financial implications of this decision.'
+  2:'Input: This is not my damn job. Output: As this falls outside my area of responsibility, it is not a task I am responsible for.',
+  3:'Input: You picked the wrong beams and the price tripled. Output: Your selection of incorrect beams has resulted in a threefold increase in cost.'
 };
 export function englishMessages(input) {
   const {mode,level,direction,text}=input;

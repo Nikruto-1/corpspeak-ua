@@ -73,7 +73,7 @@ export default function App() {
     <main className="workspace">
       <section className="intro">
         <div><h1>{t("Корпоративний перекладач")}</h1><p>{t("Перекладай прямі висловлювання офісною мовою — і навпаки.")}</p></div>
-        <span className="language">{lang==='uk'&&<span className="flag-uk" aria-hidden="true"></span>} Українська</span>
+        <span className="language">{lang==='uk'&&<span className="flag-uk" aria-hidden="true"></span>} {t("Українська")}</span>
       </section>
       <section className="translator" aria-label={t("Перекладач")}>
       <nav className="modes" aria-label={t("Режим перекладу")}>
