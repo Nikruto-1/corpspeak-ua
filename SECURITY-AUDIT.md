@@ -8,3 +8,5 @@ Scope: static review of server, frontend storage, Vercel configuration and exist
 - Local history is opt-in and unencrypted; clear history on shared devices. Source text is sent to Groq.
 - Browser origin checks are not authentication; automated direct clients can still access public API.
 - Remaining risks: GET polling can consume Redis allowance, shared global limits can be exhausted by legitimate or malicious traffic, unknown/expired provider quota can permit an initial request before reserve state is known, fixed-window limits allow bursts at boundaries. No guarantees against distributed abuse. Dependency audit, production smoke tests and edge protection review pending.
+
+Dependency audit is now configured in GitHub Actions (high/critical findings fail the job). The actual result remains pending until CI executes. No lockfile was committed at the time of this review, so reproducible dependency installation remains a separate release improvement.

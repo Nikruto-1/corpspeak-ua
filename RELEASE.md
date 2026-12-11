@@ -6,13 +6,16 @@
 - [x] Existing Groq quality review and quota logic retained.
 - [ ] Live Groq regression: emotional rhetorical requests with profanity, typos and missing punctuation must retain desired action and polite tone; check all three levels in both languages.
 - [ ] Live regression: preserve completed actions, agent and idiomatic meaning; distinguish figurative durations from factual numbers in both languages.
-- [ ] GitHub CI: tests and production build green.
+- [x] GitHub CI: 90/90 tests and production build green at 778c135; rerun for release commit.
 - [ ] Vercel production deployment Ready; check / and /en/ and both static SEO files.
 - [ ] Browser: history opt-in, refresh, open, copy, delete, clear, disable; UA/EN navigation, mobile and dark mode.
 - [x] Redis quota storage connected and cross-device quota display observed.
 - [x] Shared POST rate limiter implemented (4/IP and 12 globally per 60 seconds).
 - [ ] Verify shared rate limiter on production; test reserve boundaries and storage failure behavior. Consider edge bot protection before broad promotion.
-- [ ] Verify both URLs in Google Search Console and submit sitemap.xml; indexing is not guaranteed.
+- [x] Google Search Console ownership verified; sitemap.txt submitted (user confirmation); Ukrainian live URL inspection accessible.
+- [ ] Request indexing of both URLs after Google submission quota resets; indexing is not guaranteed and not a release prerequisite.
+- [ ] Dependency audit and final production verification.
+- [x] Bilingual README and unreleased CHANGELOG prepared.
 - [ ] Publish v1.0.0 tag/release only after checks pass.
 
 ## Organic promotion

@@ -1,6 +1,6 @@
-# CorpSpeak UA — вебверсія (MVP)
+# Nickolas CorpSpeak — вебверсія
 
-React + TypeScript + Vite + Tailwind CSS, Vercel Node.js Function, Groq Chat Completions. Окремий сервер, ASP.NET Core та мікрофон не використовуються. Redis для спільного обліку квоти — опційний.
+React + TypeScript + Vite + Tailwind CSS, Vercel Node.js Function, Groq Chat Completions. Окремий сервер, ASP.NET Core та мікрофон не використовуються. Redis для спільного обліку квоти та обмеження частоти запитів налаштовано у production; для локального запуску він опційний.
 
 ## Локальний запуск
 
@@ -26,7 +26,7 @@ Vite dev запускає лише інтерфейс. Для роботи API �
 
 - API-ключ тільки на сервері. Текст не зберігається застосунком у БД, не записується в логи кодом; передається Groq, діють умови провайдера.
 - 1500 символів, обмежений JSON, таймаут, контроль методів та походження запиту, no-store.
-- Лімітер у пам'яті: 4 запити/хвилину на IP та 12/хвилину на інстанс. У serverless це НЕ глобальний захист квоти. Для публічного релізу рекомендовано спільне сховище квоти, глобальний лімітер і захист від ботів.
+- Локальний лімітер і спільний Redis-лімітер: 4 операції на IP та 12 глобально за 60 секунд, якщо Redis налаштований. Без Redis обмеження діють лише на інстанс. Захист від ботів потребує окремої оцінки.
 - Немає платіжних викликів, але треба залишатися на безкоштовних планах та перевіряти квоти.
 - Промпт стислий, адаптований з українського SKILL.md, щоб економити токени. При зміні правил синхронізуйте їх.
 - Аналіз води є евристикою моделі, а не гарантовано точним алгоритмом.
@@ -46,7 +46,7 @@ Vite dev запускає лише інтерфейс. Для роботи API �
 
 ### Незалежна перевірка сенсу
 
-Типова модель GPT-OSS 120B з reasoning_effort=medium. Після генерації прямого, зворотного або пакетного перекладу виконується окремий запит до моделі для перевірки мовця, адресата, наміру, чисел та фактів. Результат показується лише після точного вердикту PASS. Це додаткова евристична перевірка, не гарантія правильності. Два запити замість одного збільшують витрати токенів і затримку; аналіз води залишається одним запитом. Обидва запити мають спільний таймаут 22 секунди. GROQ_MODEL у Vercel, якщо явно задано, має пріоритет над новим типовим значенням. Потрібна перевірка на реальній моделі після деплою.
+Типова модель GPT-OSS 120B з reasoning_effort=medium. Після генерації прямого, зворотного або пакетного перекладу виконується окремий запит до моделі для перевірки мовця, адресата, наміру, чисел та фактів. Зазвичай результат показується після точного вердикту PASS; якщо розпізнано залишений фразеологізм, другий виклик використовується для виправлення, після чого виконуються локальні перевірки без третього модельного рев’ю. Це додаткова евристична перевірка, не гарантія правильності. Два запити замість одного збільшують витрати токенів і затримку; аналіз води залишається одним запитом. Обидва запити мають спільний таймаут 22 секунди. GROQ_MODEL у Vercel, якщо явно задано, має пріоритет над новим типовим значенням. Потрібна перевірка на реальній моделі після деплою.
 
 ## Публічна квота і резерв
 
@@ -54,7 +54,7 @@ Vite dev запускає лише інтерфейс. Для роботи API �
 
 ## English localization
 
-UA/EN in the header selects both interface and rewrite language. Ukrainian remains the default; preference is stored in localStorage. Switching keeps source text, clears previous results and does not change model, quota or reserve rules. English has dedicated prompts, reviewer instructions, greeting and numeric checks. All four modes are supported. This is English-to-English or Ukrainian-to-Ukrainian rewriting, not a bilingual translation service. Existing API clients may omit language (defaults to uk). Browser and live Groq testing are still required.
+UA/EN in the header selects both interface and rewrite language. Ukrainian remains the default; the URL determines the active language. Switching keeps source text, clears previous results and does not change model, quota or reserve rules. English has dedicated prompts, reviewer instructions, greeting and numeric checks. All four modes are supported. This is English-to-English or Ukrainian-to-Ukrainian rewriting, not a bilingual translation service. Existing API clients may omit language (defaults to uk). Browser and live Groq testing are still required.
 
 ## History and SEO
 

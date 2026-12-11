@@ -17,3 +17,6 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: test -f dist/index.html && test -f dist/en/index.html && test -f dist/sitemap.xml && test -f dist/robots.txt && test -f dist/sitemap.txt && cmp public/sitemap.txt dist/sitemap.txt
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
