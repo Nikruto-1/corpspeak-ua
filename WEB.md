@@ -59,3 +59,7 @@ UA/EN in the header selects both interface and rewrite language. Ukrainian remai
 ## History and SEO
 
 History is off by default. Users may save up to 30 successful rewrites locally in their browser. This includes source and result, language and mode, but no access code. Disable history to remove stored entries. History is not encrypted. The canonical Ukrainian page is / and English is /en/ (URL controls language); changing language keeps the current source, and history can restore both languages. Build produces both HTML files. Sitemap and robots.txt use the GitHub repository homepage. Search Console submission and production checks remain manual. See RELEASE.md for the v1.0.0 launch checklist.
+
+## Емоційні повідомлення та риторичні питання
+
+Для прямого режиму додано окрему вузьку програмну перевірку: у повідомленнях із розпізнаною лайкою риторичні питання про здатність адресата виконати дію не повинні ставати лише твердженням; перший рівень не допускає типових персональних нападів. Промпт генератора вимагає подумки розпізнавати друкарські помилки, суржик, вставні матюки та бажану дію. Рев’юер отримує рівень і окремо порівнює наміри джерела та кандидата. Ліміти, модель і кількість запитів не змінені. Це не універсальний семантичний валідатор: можливі хибні відхилення або пропущені помилки. Потрібен реальний тест Groq.

@@ -4,6 +4,7 @@
 - [x] Optional browser-only history, limited to 30 successful rewrites; delete and disable controls.
 - [x] Separate localized HTML pages, canonical and hreflang, sitemap, robots.txt and social metadata.
 - [x] Existing Groq quality review and quota logic retained.
+- [ ] Live Groq regression: emotional rhetorical requests with profanity, typos and missing punctuation must retain desired action and polite tone; check all three levels in both languages.
 - [ ] GitHub CI: tests and production build green.
 - [ ] Vercel production deployment Ready; check / and /en/ and both static SEO files.
 - [ ] Browser: history opt-in, refresh, open, copy, delete, clear, disable; UA/EN navigation, mobile and dark mode.
