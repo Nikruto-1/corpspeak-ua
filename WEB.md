@@ -71,3 +71,7 @@ The API reports successful upstream HTTP calls in the last operation (normally 2
 ## Connecting Upstash via Vercel Marketplace
 
 Install **Upstash for Redis** from https://vercel.com/marketplace/upstash/upstash-kv, choose the Free plan, and connect the existing corpspeak-ua project. Vercel Marketplace supplies KV_REST_API_URL and KV_REST_API_TOKEN automatically. The server supports these or the standalone UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN pair; if either standalone variable is set, both are required. Never expose tokens to the browser. Redeploy after connecting storage. Check GET /api/translate: quota.scope must be shared; remaining can still be null until a real Groq call. This endpoint does not consume Groq quota. Use a dedicated database for this app. A shared snapshot and lock do not replace a global anti-abuse limiter or guarantee a reserve when external Groq consumers share the quota.
+
+## Контекст та образна мова
+
+UA/EN промпти й рев’юер розрізняють фразеологізми, сарказм, образні перебільшення та фактичні числа. Прямий режим має вузькі регресійні перевірки емоційних скарг про виконану роботу, збереження виконавця й очевидних перебільшень тривалості. Евристика не універсальна, можливі хибні відхилення; фактичні числа за неоднозначності зберігаються. Реальну генерацію треба перевірити. Модель, кількість викликів, Redis і ліміти не змінені.
