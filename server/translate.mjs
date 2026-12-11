@@ -127,8 +127,8 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
   const input=validate(data);
   if(!input)return json({error:'Введіть від 1 до 1500 символів і виберіть коректний режим.'},400);
   const cost=input.mode==='density'?1:2;
-  let release,state;
-  const answer=(body,status=200,extra={})=>json({...body,quota:publicQuota(state,store.shared)},status,extra);
+  let release,state,apiCalls=0;
+  const answer=(body,status=200,extra={})=>json({...body,apiCalls,quota:publicQuota(state,store.shared)},status,extra);
   const blocked=(decision)=>decision==='reserve'
     ?answer({error:'Публічна квота майже вичерпана. Решта запитів зарезервована для тестування.',accessRequired:true},401)
     :answer({error:'Денна квота Groq вичерпана або її не вистачає для цього перекладу.'},429);
@@ -143,6 +143,7 @@ export async function handle(request,{env=process.env,fetcher=fetch,limiter=limi
       // Account for an attempted request even if the network response is lost.
       if(state){state={...state,remaining:Math.max(0,state.remaining-1)};await store.set(model,state);}
       const response=await fetcher('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+env.GROQ_API_KEY,'Content-Type':'application/json'},body:JSON.stringify(completionBody(model,chat,maxTokens)),signal});
+      if(response.ok)apiCalls++;
       const observed=readQuota(response.headers);
       if(observed){state=observed;await store.set(model,state);}
       return response;

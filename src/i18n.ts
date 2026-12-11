@@ -100,6 +100,8 @@ const english: Record<string,string> = {
   "Видалити": "Delete",
   "Про корпоративний перекладач": "About the corporate translator",
   "Перефразовуйте різкі повідомлення професійною мовою, обирайте один із трьох рівнів корпоративності, розшифровуйте офісний жаргон та аналізуйте листи. Без реєстрації, у межах доступної квоти.": "Rewrite blunt messages professionally, choose from three corporate tones, decode office jargon and analyze email fluff. No registration required, subject to available quota.",
-  "Можливий підтекст — припущення, а не підтвердження намірів автора. Перевіряйте результат перед надсиланням.": "Possible subtext is speculation, not proof of the author's intentions. Check the result before sending it."
+  "Можливий підтекст — припущення, а не підтвердження намірів автора. Перевіряйте результат перед надсиланням.": "Possible subtext is speculation, not proof of the author's intentions. Check the result before sending it.",
+  "Оновлено:": "Updated:",
+  "Успішні API-виклики за останню операцію:": "Successful API calls in the last operation:"
 };
 export function tr(language:Language,text:string):string {return language==='en'?(english[text]??text):text;}

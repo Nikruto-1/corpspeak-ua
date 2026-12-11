@@ -63,3 +63,7 @@ History is off by default. Users may save up to 30 successful rewrites locally i
 ## Емоційні повідомлення та риторичні питання
 
 Для прямого режиму додано окрему вузьку програмну перевірку: у повідомленнях із розпізнаною лайкою риторичні питання про здатність адресата виконати дію не повинні ставати лише твердженням; перший рівень не допускає типових персональних нападів. Промпт генератора вимагає подумки розпізнавати друкарські помилки, суржик, вставні матюки та бажану дію. Рев’юер отримує рівень і окремо порівнює наміри джерела та кандидата. Ліміти, модель і кількість запитів не змінені. Це не універсальний семантичний валідатор: можливі хибні відхилення або пропущені помилки. Потрібен реальний тест Groq.
+
+### Quota display accuracy
+
+The API reports successful upstream HTTP calls in the last operation (normally 2 for rewriting, 1 for density), separately from the provider-reported daily quota. Failed/aborted calls may still consume provider quota, so this is not a billing counter. The UI shows the last observed provider timestamp and ignores older or unknown snapshots until the previous snapshot expires. This does not turn per-instance storage into global quota tracking; configure shared Redis for reliable cross-instance state. Do not invent a decrement when Groq reports an unchanged quota.

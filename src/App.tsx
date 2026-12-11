@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { tr, type Language } from './i18n';
+import { mergeQuota } from './quota-client.mjs';
 import { addHistory, parseHistory, HISTORY_KEY, HISTORY_ENABLED_KEY, type HistoryEntry } from './history.mjs';
 type Quota = {remaining:number|null;limit:number|null;resetAt:number|null;observedAt:number|null;reserve:number;scope:'shared'|'instance'};
 function timeLeft(at:number,now:number,lang:Language) {const mins=Math.max(0,Math.ceil((at-now)/60000));return Math.floor(mins/1440)+(lang==='en'?' d ':' дн. ')+Math.floor(mins%1440/60)+(lang==='en'?' h ':' год. ')+mins%60+(lang==='en'?' min':' хв.');}
@@ -36,10 +37,11 @@ export default function App() {
   function restoreEntry(entry:HistoryEntry){switchLanguage(entry.language);setMode(entry.mode);setLevel(entry.level);setDirection(entry.direction);setText(entry.source);setResult(entry.result);setError('');setCopied(false);setHistoryOpen(false);}
   async function copyHistory(entry:HistoryEntry){try{await navigator.clipboard.writeText(entry.result);setHistoryCopied(entry.id);setError('');}catch{setError('Не вдалося скопіювати. Виділіть текст вручну.');}}
   const [quota,setQuota]=useState<Quota|null>(null);
+  const [lastApiCalls,setLastApiCalls]=useState<number|null>(null);
   const [now,setNow]=useState(Date.now);
   const [retryAt,setRetryAt]=useState<number|null>(null);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[]);
-  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/translate',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(r.ok){const d=await r.json();if(!stopped&&d.quota)setQuota(old=>old?.observedAt&&(!old.resetAt||old.resetAt>Date.now())&&(!d.quota.observedAt||old.observedAt>d.quota.observedAt)?old:d.quota);}}catch{}};void refresh();const timer=window.setInterval(refresh,60000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
+  useEffect(()=>{let stopped=false;const refresh=async()=>{try{const r=await fetch('/api/translate',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(r.ok){const d=await r.json();if(!stopped&&d.quota)setQuota(old=>mergeQuota(old,d.quota));}}catch{}};void refresh();const timer=window.setInterval(refresh,60000);return()=>{stopped=true;window.clearInterval(timer);};},[]);
   const known=quota?.remaining!==null&&quota?.remaining!==undefined&&(!quota.resetAt||quota.resetAt>now);
   const cost=mode==='density'?1:2;
   const reserveRequired=Boolean(known&&quota&&quota.remaining!==null&&quota.remaining>=cost&&quota.remaining-cost<quota.reserve);
@@ -52,11 +54,12 @@ export default function App() {
   function reset() { setResult(''); setError(''); setCopied(false); }
   async function translate() {
     if (busy || !text.trim() || exhausted || cooling || (showAccess&&!access)) return;
-    setBusy(true); reset();
+    setBusy(true); reset(); setLastApiCalls(null);
     try {
       const response=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json',...(access?{'X-Preview-Code':access}:{})},body:JSON.stringify({text,mode,level,direction,language:lang}),signal:AbortSignal.timeout(35000)});
       const data=await response.json().catch(()=>({}));
-      if(data.quota)setQuota(data.quota);
+      if(data.quota)setQuota(old=>mergeQuota(old,data.quota));
+      if(Number.isInteger(data.apiCalls)&&data.apiCalls>=0&&data.apiCalls<=2)setLastApiCalls(data.apiCalls);
       setNow(Date.now());
       setRetryAt(typeof data.retryAt==='number'?data.retryAt:null);
       if (!response.ok) {
@@ -100,6 +103,8 @@ export default function App() {
         {exhausted&&<span className="quota-reserve">{t("Денна квота вичерпана")}</span>}
         {cooling&&retryAt&&<span className="quota-reserve">{t("Повтор через ")}{timeLeft(retryAt,now,lang)}</span>}
         {quota?.scope==='instance'&&<span title={t("Стан отримано лише на цьому серверному інстансі")}>{t("Останні відомі дані")}</span>}
+        {known&&quota?.observedAt&&<span>{t("Оновлено:")} {new Date(quota.observedAt).toLocaleTimeString(lang==='uk'?'uk-UA':'en-GB')}</span>}
+        {lastApiCalls!==null&&<span>{t("Успішні API-виклики за останню операцію:")} {lastApiCalls}</span>}
       </div>
       {mode==='batch'&&<fieldset className="options"><legend>{t("Напрям")}</legend>{(['forward','reverse'] as const).map(d=><label key={d}><input disabled={busy} type="radio" name="direction" checked={direction===d} onChange={()=>{setDirection(d);reset();}}/>{d==='forward'?t("У корпоративну"):t("З корпоративної")}</label>)}</fieldset>}
       {(mode==='forward'||(mode==='batch'&&direction==='forward'))&&<fieldset className="options"><legend>{t("Рівень корпоративності")}</legend>{levels.map((l,i)=><label key={l}><input disabled={busy} type="radio" name="level" checked={level===i+1} onChange={()=>{setLevel(i+1);reset();}}/>{i+1} · {t(l)}</label>)}</fieldset>}
